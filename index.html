@@ -38,7 +38,7 @@ const COLS=['users','contribs','tx','notices','events','meetings','meta'];
 let me=null,data={},tab='home',subs=[],q='',year=today().slice(0,4),reg=null;
 const stop=()=>{subs.forEach(u=>u());subs=[]};
 const admin=()=>me?.role==='admin';
-const no=u=>u.memberNo?'DNYS-'+String(u.memberNo).padStart(4,'0'):'আইডি নেই';
+const no=u=>u.memberNo?'DNJS-'+String(u.memberNo).padStart(4,'0'):'আইডি নেই';
 const settings=()=>data.meta?.find(x=>x.id==='settings')||{fee:0,start:today().slice(0,7)};
 const save=(col,id,v)=>id?F.setDoc(F.doc(db,col,id),v,{merge:true}):F.addDoc(F.collection(db,col),v);
 
@@ -65,7 +65,7 @@ function form(title,fields,item,done){
  dlg.textContent='';dlg.append(f);dlg.showModal()}
 
 const PROFILE=[['name','নাম','text',1],['father','পিতার নাম'],['phone','মোবাইল','tel',1],['address','ঠিকানা'],['blood','রক্তের গ্রুপ',GROUPS],['lastDonation','সর্বশেষ রক্তদান','date'],['photo','ছবি','file']];
-const ADMINF=[...PROFILE,['designation','পদবি'],['joined','যোগদানের তারিখ','date'],['role','লগইনের ধরন',[['member','সদস্য'],['admin','অ্যাডমিন']]],['status','অবস্থা',[['active','অনুমোদিত'],['pending','অপেক্ষমাণ']]]];
+const ADMINF=[...PROFILE,['memberNo','আইডি নম্বর (শুধু সংখ্যা; খালি রাখলে নিজে থেকে বসবে)','number'],['designation','পদবি'],['joined','যোগদানের তারিখ','date'],['role','লগইনের ধরন',[['member','সদস্য'],['admin','অ্যাডমিন']]],['status','অবস্থা',[['active','অনুমোদিত'],['pending','অপেক্ষমাণ']]]];
 const DOCS={
  notices:[['title','শিরোনাম','text',1],['body','বিবরণ','area',1],['date','প্রকাশের তারিখ','date',1],['approver','অনুমোদনকারী']],
  events:[['title','কার্যক্রমের নাম','text',1],['date','তারিখ','date',1],['place','স্থান'],['body','বিবরণ','area'],['photo','ছবি','file'],['approver','অনুমোদনকারী']],
@@ -73,7 +73,10 @@ const DOCS={
  tx:[['type','ধরন',['আয়','ব্যয়']],['title','খাত / বিবরণ','text',1],['amount','টাকা','number',1],['date','তারিখ','date',1],['approver','অনুমোদনকারী']]};
 const nextNo=()=>Math.max(0,...data.users.map(u=>u.memberNo||0))+1;
 const member=u=>form(u?'সদস্যের তথ্য':'নতুন সদস্য',ADMINF,u||{status:'active'},v=>{
- if(v.status==='active'&&!u?.memberNo)v.memberNo=nextNo();return save('users',u?.id,v)});
+ const n=v.memberNo||u?.memberNo||(v.status==='active'?nextNo():0);delete v.memberNo;
+ if(n){if(!Number.isInteger(n)||n<1)throw new Error('আইডি নম্বর ১ বা তার বেশি পূর্ণ সংখ্যা দিন');
+  const other=data.users.find(x=>x.memberNo===n&&x.id!==u?.id);if(other)throw new Error('এই আইডি নম্বর '+other.name+'-এর আছে');v.memberNo=n}
+ return save('users',u?.id,v)});
 const delBtn=(col,id)=>btn('মুছুন',async()=>{if(confirm('মুছে ফেলবেন?'))await F.deleteDoc(F.doc(db,col,id))},'del');
 
 function due(u){const s=settings();let from=s.start||today().slice(0,7);const j=(u.joined||'').slice(0,7);if(j>from)from=j;
@@ -99,10 +102,10 @@ const newBtn=(c,t)=>admin()&&btn('+ '+t,()=>form(t,DOCS[c],null,v=>save(c,null,v
 function totals(){const dues=data.contribs.reduce((a,c)=>a+c.amount,0);let inc=0,exp=0;data.tx.forEach(t=>t.type==='ব্যয়'?exp+=t.amount:inc+=t.amount);return{dues,inc,exp,bal:dues+inc-exp}}
 
 const PAGES={
-home(){const t=totals(),m=due(me);return[card(el('b',null,me.name+' · '+no(me)),line('আমার মোট জমা: '+tk(m.paid)+'\nআমার বকেয়া: '+tk(m.due)),add(el('div','row'),btn('আমার আইডি কার্ড',()=>idCard(me),'pri'),btn('আমার তথ্য',()=>form('আমার তথ্য',PROFILE.filter(f=>!['name','father'].includes(f[0])),me,v=>save('users',me.id,v))),btn('লগআউট',()=>U.signOut(auth)))),
+home(){const t=totals(),m=due(me),w=admin()?data.users.filter(u=>u.status!=='active').length:0;return[w&&btn('🔔 '+w.toLocaleString('bn-BD')+' টি নতুন আবেদন অপেক্ষায় — দেখুন',()=>{tab='members';q='';render()},'pri'),card(el('b',null,me.name+' · '+no(me)),line('আমার মোট জমা: '+tk(m.paid)+'\nআমার বকেয়া: '+tk(m.due)),add(el('div','row'),btn('আমার আইডি কার্ড',()=>idCard(me),'pri'),btn('আমার তথ্য',()=>form('আমার তথ্য',PROFILE.filter(f=>!['name','father'].includes(f[0])),me,v=>save('users',me.id,v))),btn('লগআউট',()=>U.signOut(auth)))),
  card(el('b',null,'তহবিল: '+tk(t.bal)),line('সদস্য: '+data.users.filter(u=>u.status==='active').length.toLocaleString('bn-BD'))),el('h3',null,'সাম্প্রতিক নোটিশ'),...listDocs('notices').slice(0,3)]},
 members(){const box=el('div'),s=el('input');s.placeholder='নাম, মোবাইল বা আইডি খুঁজুন';s.value=q;
- const fill=()=>{box.textContent='';data.users.filter(u=>(admin()||u.status==='active')&&[u.name,u.phone,no(u)].join(' ').toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(a.memberNo||1e9)-(b.memberNo||1e9)).forEach(u=>{const m=due(u),on=u.status==='active';
+ const fill=()=>{box.textContent='';data.users.filter(u=>(admin()||u.status==='active')&&[u.name,u.phone,no(u)].join(' ').toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(a.status==='active')-(b.status==='active')||(a.memberNo||1e9)-(b.memberNo||1e9)).forEach(u=>{const m=due(u),on=u.status==='active';
   add(box,card(el('b',null,u.name+' · '+no(u)),line([u.designation,u.phone,u.address].filter(Boolean).join(' · ')),line(on?'জমা '+tk(m.paid)+' · বকেয়া '+tk(m.due):'অনুমোদনের অপেক্ষায়'),
    admin()&&add(el('div','row'),!on&&btn('অনুমোদন',()=>save('users',u.id,{status:'active',memberNo:u.memberNo||nextNo(),joined:u.joined||today()}),'pri'),on&&btn('চাঁদা জমা',()=>pay(u),'pri'),btn('আইডি কার্ড',()=>idCard(u)),btn('সম্পাদনা',()=>member(u)),u.id!==me.id&&delBtn('users',u.id))))})};
  s.oninput=()=>{q=s.value;fill()};fill();return[admin()&&btn('+ নতুন সদস্য',()=>member(),'pri'),s,box]},
@@ -149,7 +152,7 @@ U.onAuthStateChanged(auth,user=>{stop();me=null;data={};tab='home';dlg.open&&dlg
  const fail=e=>{main.textContent='তথ্য লোড হয়নি: '+e.code};
  let inner=[];
  const own=F.onSnapshot(F.doc(db,'users',user.uid),s=>{
-  if(!s.exists()){if(!reg){nav.textContent='';main.textContent='';add(main,card(line('আপনার প্রোফাইল পাওয়া যায়নি। অ্যাডমিনকে জানান।'),btn('লগআউট',()=>U.signOut(auth))))}return}
+  if(!s.exists()){if(!reg){nav.textContent='';main.textContent='';add(main,card(line('আপনার আবেদন সম্পূর্ণ হয়নি। আবার আবেদন ফর্ম পূরণ করুন।'),btn('আবেদন ফর্ম',()=>form('সদস্য আবেদন',PROFILE,{phone:(user.email||'').split('@')[0]},v=>F.setDoc(F.doc(db,'users',user.uid),{...v,role:'member',status:'pending'})),'pri'),btn('লগআউট',()=>U.signOut(auth))))}return}
   me={...s.data(),id:s.id};
   if(me.status!=='active'){inner.forEach(u=>u());inner=[];loaded=false;nav.textContent='';main.textContent='';add(main,card(line('আপনার আবেদন জমা হয়েছে। অ্যাডমিন অনুমোদন করলে অ্যাপ চালু হবে।'),btn('লগআউট',()=>U.signOut(auth))));return}
   if(loaded){render();return}
