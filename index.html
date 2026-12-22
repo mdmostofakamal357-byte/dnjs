@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>দীঘা নবীন যুব সংঘ</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f6b45">
+<style>
+:root{--bg:#f3f6f2;--card:#fff;--ink:#17251c;--mute:#66756b;--line:#dde5dd;--g:#0f6b45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding-bottom:30px}
+header{background:var(--g);color:#fff;padding:14px 16px}h1{margin:0;font-size:20px}
+nav{display:flex;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0}
+nav button{border:0;border-radius:0;white-space:nowrap}nav button.on{color:var(--g);font-weight:700;border-bottom:3px solid var(--g)}
+main{max-width:600px;margin:auto;padding:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 12px}
+input,select,textarea{width:100%;margin-bottom:8px}.pri{background:var(--g);color:#fff;font-weight:600}.del{color:#b3261e}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mute{color:var(--mute);font-size:14px;white-space:pre-wrap}img.ph{max-width:100%;border-radius:8px}
+dialog{border:0;border-radius:14px;width:min(94vw,440px)}canvas{width:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid var(--line);padding:4px;text-align:left}
+@media print{header,nav,button,select{display:none}}
+</style></head><body>
+<header><h1>দীঘা নবীন যুব সংঘ</h1><small>ঐক্য · সেবা · অগ্রগতি</small></header>
+<nav id="nav"></nav><main id="main">লোড হচ্ছে…</main><dialog id="dlg"></dialog>
+<script type="module">
+import config from './config.js';
+const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const main=document.getElementById('main'),nav=document.getElementById('nav'),dlg=document.getElementById('dlg');
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const add=(p,...k)=>(p.append(...k.filter(Boolean)),p);
+const card=(...k)=>add(el('div','card'),...k);
+const btn=(t,f,c)=>{const b=el('button',c,t);b.type='button';b.onclick=async()=>{try{await f(b)}catch(e){alert('কাজটি হয়নি: '+(e.code||e.message))}};return b};
+const line=t=>t?el('div','mute',t):null;
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'});
+const tk=n=>'৳'+Number(n||0).toLocaleString('bn-BD');
+const GROUPS=['','A+','A-','B+','B-','O+','O-','AB+','AB-'];
+
+async function start(){
+if(config.apiKey.startsWith('PASTE')){main.textContent='config.js ফাইলে Firebase-এর তথ্য বসানো হয়নি।';return}
+const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
+const app=A.initializeApp(config),auth=U.getAuth(app),db=F.getFirestore(app);
+const COLS=['users','contribs','tx','notices','events','meetings','meta'];
+let me=null,data={},tab='home',subs=[],q='',year=today().slice(0,4),reg=null;
+const stop=()=>{subs.forEach(u=>u());subs=[]};
+const admin=()=>me?.role==='admin';
+const no=u=>u.memberNo?'DNYS-'+String(u.memberNo).padStart(4,'0'):'আইডি নেই';
+const settings=()=>data.meta?.find(x=>x.id==='settings')||{fee:0,start:today().slice(0,7)};
+const save=(col,id,v)=>id?F.setDoc(F.doc(db,col,id),v,{merge:true}):F.addDoc(F.collection(db,col),v);
+
+function shrink(file,max){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL('image/jpeg',.7))};i.onerror=no;i.src=URL.createObjectURL(file)})}
+
+/* fields: [key,label,type,required] */
+function form(title,fields,item,done){
+ const f=el('form');add(f,el('h3',null,title));
+ for(const [k,label,type='text',req] of fields){
+  const i=el(Array.isArray(type)?'select':type==='area'?'textarea':'input');
+  if(Array.isArray(type))type.forEach(o=>{const [v,t]=Array.isArray(o)?o:[o,o||'জানা নেই'];const op=el('option',null,t);op.value=v;i.append(op)});
+  else if(type!=='area')i.type=type;
+  i.name=k;i.required=!!req;
+  if(type==='file')i.accept='image/*';
+  else i.value=item?.[k]??(type==='date'&&k!=='lastDonation'?today():Array.isArray(type)?(Array.isArray(type[0])?type[0][0]:type[0]):'');
+  add(f,el('label',null,label),i)}
+ const ok=el('button','pri','সংরক্ষণ');add(f,add(el('div','row'),btn('বাতিল',()=>dlg.close()),ok));
+ f.onsubmit=async e=>{e.preventDefault();ok.disabled=true;
+  try{const v={};for(const [k,,type] of fields){const i=f.elements[k];
+    if(type==='file'){if(i.files[0])v[k]=await shrink(i.files[0],fields===DOCS.events?800:300)}
+    else v[k]=type==='number'?Number(i.value):i.value.trim()}
+   await done(v);dlg.close()}
+  catch(x){ok.disabled=false;alert('সংরক্ষণ হয়নি: '+(x.code||x.message))}};
+ dlg.textContent='';dlg.append(f);dlg.showModal()}
+
+const PROFILE=[['name','নাম','text',1],['father','পিতার নাম'],['phone','মোবাইল','tel',1],['address','ঠিকানা'],['blood','রক্তের গ্রুপ',GROUPS],['lastDonation','সর্বশেষ রক্তদান','date'],['photo','ছবি','file']];
+const ADMINF=[...PROFILE,['designation','পদবি'],['joined','যোগদানের তারিখ','date'],['role','লগইনের ধরন',[['member','সদস্য'],['admin','অ্যাডমিন']]],['status','অবস্থা',[['active','অনুমোদিত'],['pending','অপেক্ষমাণ']]]];
+const DOCS={
+ notices:[['title','শিরোনাম','text',1],['body','বিবরণ','area',1],['date','প্রকাশের তারিখ','date',1],['approver','অনুমোদনকারী']],
+ events:[['title','কার্যক্রমের নাম','text',1],['date','তারিখ','date',1],['place','স্থান'],['body','বিবরণ','area'],['photo','ছবি','file'],['approver','অনুমোদনকারী']],
+ meetings:[['title','সভার বিষয়','text',1],['date','তারিখ','date',1],['time','সময়','time'],['place','স্থান'],['body','আলোচ্যসূচি / সিদ্ধান্ত','area']],
+ tx:[['type','ধরন',['আয়','ব্যয়']],['title','খাত / বিবরণ','text',1],['amount','টাকা','number',1],['date','তারিখ','date',1],['approver','অনুমোদনকারী']]};
+const nextNo=()=>Math.max(0,...data.users.map(u=>u.memberNo||0))+1;
+const member=u=>form(u?'সদস্যের তথ্য':'নতুন সদস্য',ADMINF,u||{status:'active'},v=>{
+ if(v.status==='active'&&!u?.memberNo)v.memberNo=nextNo();return save('users',u?.id,v)});
+const delBtn=(col,id)=>btn('মুছুন',async()=>{if(confirm('মুছে ফেলবেন?'))await F.deleteDoc(F.doc(db,col,id))},'del');
+
+function due(u){const s=settings();let from=s.start||today().slice(0,7);const j=(u.joined||'').slice(0,7);if(j>from)from=j;
+ const n=today().slice(0,7),months=(+n.slice(0,4)-+from.slice(0,4))*12+(+n.slice(5)-+from.slice(5))+1;
+ const paid=data.contribs.filter(c=>c.uid===u.id).reduce((a,c)=>a+c.amount,0);
+ return{paid,due:Math.max(0,months*(s.fee||0)-paid)}}
+
+function picture(name,w,h,draw){const c=el('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#0f6b45';g.fillRect(0,0,w,110);g.fillStyle='#fff';g.textAlign='center';g.font='bold 40px sans-serif';g.fillText('দীঘা নবীন যুব সংঘ',w/2,70);g.textAlign='left';g.fillStyle='#17251c';g.font='28px sans-serif';
+ const show=()=>{dlg.textContent='';add(dlg,c,add(el('div','row'),btn('ডাউনলোড',()=>{const a=el('a');a.href=c.toDataURL('image/png');a.download=name+'.png';a.click()},'pri'),btn('বন্ধ',()=>dlg.close())));dlg.showModal()};draw(g,show)}
+const idCard=u=>picture(no(u),640,620,(g,show)=>{
+ [['নাম',u.name],['আইডি',no(u)],['পদবি',u.designation||'সদস্য'],['রক্তের গ্রুপ',u.blood||'-'],['মোবাইল',u.phone]].forEach(([k,v],i)=>g.fillText(k+': '+v,40,380+i*45));
+ if(!u.photo)return show();const im=new Image();im.onload=()=>{const s=Math.min(im.width,im.height);g.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,220,130,200,200);show()};im.src=u.photo});
+const receipt=c=>picture('receipt-'+c.id.slice(0,6),640,500,(g,show)=>{const u=data.users.find(x=>x.id===c.uid)||{};
+ [['রসিদ নং',c.id.slice(0,6).toUpperCase()],['তারিখ',c.date],['সদস্য',(u.name||'-')+' ('+no(u)+')'],['মাস',c.month],['পরিমাণ',tk(c.amount)]].forEach(([k,v],i)=>g.fillText(k+': '+v,40,175+i*50));
+ g.fillText('আদায়কারীর স্বাক্ষর: ____________',40,455);show()});
+const pay=u=>form(u.name+' — চাঁদা জমা',[['amount','টাকা','number',1],['month','কোন মাসের','month',1],['date','জমার তারিখ','date',1]],{amount:settings().fee||'',month:today().slice(0,7)},v=>save('contribs',null,{...v,uid:u.id}));
+
+function contribCard(c){const u=data.users.find(x=>x.id===c.uid);return card(el('b',null,(u?.name||'মুছে ফেলা সদস্য')+' · '+tk(c.amount)),line(c.month+' মাসের চাঁদা · জমা '+c.date),add(el('div','row'),btn('রসিদ',()=>receipt(c)),admin()&&delBtn('contribs',c.id)))}
+const sorted=c=>[...(data[c]||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+const listDocs=c=>sorted(c).map(d=>{let im=null;if(d.photo){im=el('img','ph');im.src=d.photo;im.alt=d.title}
+ return card(el('b',null,d.title),line([d.date,d.time,d.place].filter(Boolean).join(' · ')),line(d.body),im,line(d.approver&&'অনুমোদনকারী: '+d.approver),admin()&&add(el('div','row'),btn('সম্পাদনা',()=>form('সম্পাদনা',DOCS[c],d,v=>save(c,d.id,v))),delBtn(c,d.id)))});
+const newBtn=(c,t)=>admin()&&btn('+ '+t,()=>form(t,DOCS[c],null,v=>save(c,null,v)),'pri');
+function totals(){const dues=data.contribs.reduce((a,c)=>a+c.amount,0);let inc=0,exp=0;data.tx.forEach(t=>t.type==='ব্যয়'?exp+=t.amount:inc+=t.amount);return{dues,inc,exp,bal:dues+inc-exp}}
+
+const PAGES={
+home(){const t=totals(),m=due(me);return[card(el('b',null,me.name+' · '+no(me)),line('আমার মোট জমা: '+tk(m.paid)+'\nআমার বকেয়া: '+tk(m.due)),add(el('div','row'),btn('আমার আইডি কার্ড',()=>idCard(me),'pri'),btn('আমার তথ্য',()=>form('আমার তথ্য',PROFILE.filter(f=>!['name','father'].includes(f[0])),me,v=>save('users',me.id,v))),btn('লগআউট',()=>U.signOut(auth)))),
+ card(el('b',null,'তহবিল: '+tk(t.bal)),line('সদস্য: '+data.users.filter(u=>u.status==='active').length.toLocaleString('bn-BD'))),el('h3',null,'সাম্প্রতিক নোটিশ'),...listDocs('notices').slice(0,3)]},
+members(){const box=el('div'),s=el('input');s.placeholder='নাম, মোবাইল বা আইডি খুঁজুন';s.value=q;
+ const fill=()=>{box.textContent='';data.users.filter(u=>(admin()||u.status==='active')&&[u.name,u.phone,no(u)].join(' ').toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(a.memberNo||1e9)-(b.memberNo||1e9)).forEach(u=>{const m=due(u),on=u.status==='active';
+  add(box,card(el('b',null,u.name+' · '+no(u)),line([u.designation,u.phone,u.address].filter(Boolean).join(' · ')),line(on?'জমা '+tk(m.paid)+' · বকেয়া '+tk(m.due):'অনুমোদনের অপেক্ষায়'),
+   admin()&&add(el('div','row'),!on&&btn('অনুমোদন',()=>save('users',u.id,{status:'active',memberNo:u.memberNo||nextNo(),joined:u.joined||today()}),'pri'),on&&btn('চাঁদা জমা',()=>pay(u),'pri'),btn('আইডি কার্ড',()=>idCard(u)),btn('সম্পাদনা',()=>member(u)),u.id!==me.id&&delBtn('users',u.id))))})};
+ s.oninput=()=>{q=s.value;fill()};fill();return[admin()&&btn('+ নতুন সদস্য',()=>member(),'pri'),s,box]},
+dues(){return[admin()&&btn('মাসিক চাঁদার হার ঠিক করুন',()=>form('চাঁদার হার',[['fee','মাসিক চাঁদা','number',1],['start','কোন মাস থেকে হিসাব','month',1]],settings(),v=>save('meta','settings',v)),'pri'),line('মাসিক চাঁদা: '+tk(settings().fee)),
+ ...sorted('contribs').filter(c=>admin()||c.uid===me.id).map(contribCard)]},
+money(){const t=totals();return[card(line('চাঁদা '+tk(t.dues)+'\nঅন্যান্য আয় '+tk(t.inc)+'\nব্যয় '+tk(t.exp)),el('b',null,'অবশিষ্ট '+tk(t.bal))),newBtn('tx','আয়/ব্যয় যোগ'),...sorted('tx').map(x=>card(el('b',null,x.type+' · '+tk(x.amount)),line(x.title+' · '+x.date),line(x.approver&&'অনুমোদনকারী: '+x.approver),admin()&&add(el('div','row'),btn('সম্পাদনা',()=>form('সম্পাদনা',DOCS.tx,x,v=>save('tx',x.id,v))),delBtn('tx',x.id))))]},
+report(){const sel=el('select');const ys=new Set([year,today().slice(0,4),...[...data.tx,...data.contribs].map(x=>x.date.slice(0,4))]);[...ys].sort().forEach(y=>{const o=el('option',null,y);o.value=y;sel.append(o)});sel.value=year;sel.onchange=()=>{year=sel.value;render()};
+ const rows=[['মাস','চাঁদা','অন্য আয়','ব্যয়']];
+ for(let m=1;m<=12;m++){const k=year+'-'+String(m).padStart(2,'0'),sum=(a,f)=>a.filter(x=>x.date.startsWith(k)&&f(x)).reduce((s,x)=>s+x.amount,0);
+  rows.push([k,sum(data.contribs,()=>1),sum(data.tx,x=>x.type!=='ব্যয়'),sum(data.tx,x=>x.type==='ব্যয়')])}
+ rows.push(['মোট',...[1,2,3].map(i=>rows.slice(1).reduce((s,r)=>s+r[i],0))]);
+ const tb=el('table');rows.forEach((r,i)=>add(tb,add(el('tr'),...r.map(c=>el(i?'td':'th',null,String(c))))));
+ return[sel,card(tb),btn('CSV ডাউনলোড',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='report-'+year+'.csv';a.click()},'pri'),btn('প্রিন্ট / PDF',()=>print())]},
+blood(){const s=el('select'),box=el('div');GROUPS.forEach(g=>{const o=el('option',null,g||'সব গ্রুপ');o.value=g;s.append(o)});
+ const fill=()=>{box.textContent='';data.users.filter(u=>u.status==='active'&&u.blood&&(!s.value||u.blood===s.value)).forEach(u=>{let a=null;if(u.phone){a=el('a',null,'📞 '+u.phone);a.href='tel:'+u.phone}
+  add(box,card(el('b',null,u.name+' · '+u.blood),line(u.address),line(u.lastDonation&&'সর্বশেষ রক্তদান: '+u.lastDonation+((Date.now()-Date.parse(u.lastDonation))/864e5<120?' (৪ মাস হয়নি)':'')),a))})};
+ s.onchange=fill;fill();return[s,box]},
+notices:()=>[newBtn('notices','নোটিশ যোগ'),...listDocs('notices')],
+events:()=>[newBtn('events','কার্যক্রম যোগ'),...listDocs('events')],
+meetings:()=>[newBtn('meetings','সভা যোগ'),...listDocs('meetings')]};
+const NAMES={home:'হোম',members:'সদস্য',dues:'চাঁদা',money:'আয়-ব্যয়',report:'রিপোর্ট',blood:'রক্তদাতা',notices:'নোটিশ',events:'কার্যক্রম',meetings:'সভা'};
+
+function render(){
+ nav.textContent='';Object.entries(NAMES).forEach(([k,v])=>add(nav,btn(v,()=>{tab=k;render()},k===tab?'on':'')));
+ main.textContent='';add(main,...PAGES[tab]())}
+
+function loginScreen(){
+ nav.textContent='';main.textContent='';
+ const p=el('input'),w=el('input');p.type='tel';p.placeholder='মোবাইল নম্বর (01XXXXXXXXX)';w.type='password';w.placeholder='পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)';
+ const mail=()=>{const n=p.value.trim();if(!/^01\d{9}$/.test(n))throw new Error('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন');return n+'@dnys.app'};
+ add(main,card(el('h3',null,'লগইন'),p,w,add(el('div','row'),btn('লগইন',()=>U.signInWithEmailAndPassword(auth,mail(),w.value),'pri'),
+  btn('নতুন সদস্য আবেদন',()=>{const email=mail(),pass=w.value;if(pass.length<6)throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষর');
+   form('সদস্য আবেদন',PROFILE,{phone:p.value.trim()},async v=>{
+    reg={...v,role:'member',status:'pending'};
+    try{const c=await U.createUserWithEmailAndPassword(auth,email,pass);await F.setDoc(F.doc(db,'users',c.user.uid),reg)}finally{reg=null}})}))))}
+
+U.onAuthStateChanged(auth,user=>{stop();me=null;data={};tab='home';dlg.open&&dlg.close();
+ if(!user)return loginScreen();
+ let loaded=false;
+ const fail=e=>{main.textContent='তথ্য লোড হয়নি: '+e.code};
+ let inner=[];
+ const own=F.onSnapshot(F.doc(db,'users',user.uid),s=>{
+  if(!s.exists()){if(!reg){nav.textContent='';main.textContent='';add(main,card(line('আপনার প্রোফাইল পাওয়া যায়নি। অ্যাডমিনকে জানান।'),btn('লগআউট',()=>U.signOut(auth))))}return}
+  me={...s.data(),id:s.id};
+  if(me.status!=='active'){inner.forEach(u=>u());inner=[];loaded=false;nav.textContent='';main.textContent='';add(main,card(line('আপনার আবেদন জমা হয়েছে। অ্যাডমিন অনুমোদন করলে অ্যাপ চালু হবে।'),btn('লগআউট',()=>U.signOut(auth))));return}
+  if(loaded){render();return}
+  loaded=true;const got=new Set();
+  inner=COLS.map(c=>F.onSnapshot(F.collection(db,c),s=>{data[c]=s.docs.map(d=>({...d.data(),id:d.id}));got.add(c);
+   if(got.size===COLS.length){const y=document.activeElement;if(!(y&&y.tagName==='INPUT'&&main.contains(y)))render()}},fail))},fail);
+ subs=[own,()=>inner.forEach(u=>u())]});
+}
+start().catch(e=>{main.textContent='অ্যাপ চালু হয়নি: '+e.message});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
