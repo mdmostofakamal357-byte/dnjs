@@ -1,21 +1,21 @@
 <!DOCTYPE html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>দীঘা নবীন যুব সংঘ</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f6b45">
+<link rel="icon" href="icon-192.png"><title>দীঘা নবীন যুব সংঘ</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f6b45">
 <style>
 :root{--bg:#f3f6f2;--card:#fff;--ink:#17251c;--mute:#66756b;--line:#dde5dd;--g:#0f6b45}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding-bottom:30px}
-header{background:var(--g);color:#fff;padding:14px 16px}h1{margin:0;font-size:20px}
+header{background:var(--g);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center}header img{width:60px;height:60px;border-radius:50%;background:#fff;padding:4px}h1{margin:0;font-size:20px}
 nav{display:flex;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0}
 nav button{border:0;border-radius:0;white-space:nowrap}nav button.on{color:var(--g);font-weight:700;border-bottom:3px solid var(--g)}
 main{max-width:600px;margin:auto;padding:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 12px}
 input,select,textarea{width:100%;margin-bottom:8px}.pri{background:var(--g);color:#fff;font-weight:600}.del{color:#b3261e}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mute{color:var(--mute);font-size:14px;white-space:pre-wrap}img.ph{max-width:100%;border-radius:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mute{color:var(--mute);font-size:14px;white-space:pre-wrap}img.ph{max-width:100%;border-radius:8px}img.av{float:right;width:64px;height:64px;object-fit:cover;border-radius:50%}
 dialog{border:0;border-radius:14px;width:min(94vw,440px)}canvas{width:100%}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid var(--line);padding:4px;text-align:left}
 @media print{header,nav,button,select{display:none}}
 </style></head><body>
-<header><h1>দীঘা নবীন যুব সংঘ</h1><small>ঐক্য · সেবা · অগ্রগতি</small></header>
+<header><img src="logo.png" alt="লোগো"><div><h1>দীঘা নবীন যুব সংঘ</h1><small>ঐক্য · সেবা · অগ্রগতি</small></div></header>
 <nav id="nav"></nav><main id="main">লোড হচ্ছে…</main><dialog id="dlg"></dialog>
 <script type="module">
 import config from './config.js';
@@ -81,8 +81,8 @@ function due(u){const s=settings();let from=s.start||today().slice(0,7);const j=
  const paid=data.contribs.filter(c=>c.uid===u.id).reduce((a,c)=>a+c.amount,0);
  return{paid,due:Math.max(0,months*(s.fee||0)-paid)}}
 
-function picture(name,w,h,draw){const c=el('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#0f6b45';g.fillRect(0,0,w,110);g.fillStyle='#fff';g.textAlign='center';g.font='bold 40px sans-serif';g.fillText('দীঘা নবীন যুব সংঘ',w/2,70);g.textAlign='left';g.fillStyle='#17251c';g.font='28px sans-serif';
- const show=()=>{dlg.textContent='';add(dlg,c,add(el('div','row'),btn('ডাউনলোড',()=>{const a=el('a');a.href=c.toDataURL('image/png');a.download=name+'.png';a.click()},'pri'),btn('বন্ধ',()=>dlg.close())));dlg.showModal()};draw(g,show)}
+function picture(name,w,h,draw){const c=el('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#0f6b45';g.fillRect(0,0,w,110);g.fillStyle='#fff';g.textAlign='center';g.font='bold 38px sans-serif';g.fillText('দীঘা নবীন যুব সংঘ',w/2+50,70);g.textAlign='left';g.fillStyle='#17251c';g.font='28px sans-serif';
+ const show=()=>{dlg.textContent='';add(dlg,c,add(el('div','row'),btn('ডাউনলোড',()=>{const a=el('a');a.href=c.toDataURL('image/png');a.download=name+'.png';a.click()},'pri'),btn('বন্ধ',()=>dlg.close())));dlg.showModal()};const lg=new Image();lg.onload=()=>{g.fillStyle='#fff';g.fillRect(10,10,90,90);g.drawImage(lg,13,13,84,84);g.fillStyle='#17251c';draw(g,show)};lg.onerror=()=>draw(g,show);lg.src='logo.png'}
 const idCard=u=>picture(no(u),640,620,(g,show)=>{
  [['নাম',u.name],['আইডি',no(u)],['পদবি',u.designation||'সদস্য'],['রক্তের গ্রুপ',u.blood||'-'],['মোবাইল',u.phone]].forEach(([k,v],i)=>g.fillText(k+': '+v,40,380+i*45));
  if(!u.photo)return show();const im=new Image();im.onload=()=>{const s=Math.min(im.width,im.height);g.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,220,130,200,200);show()};im.src=u.photo});
@@ -120,10 +120,14 @@ blood(){const s=el('select'),box=el('div');GROUPS.forEach(g=>{const o=el('option
  const fill=()=>{box.textContent='';data.users.filter(u=>u.status==='active'&&u.blood&&(!s.value||u.blood===s.value)).forEach(u=>{let a=null;if(u.phone){a=el('a',null,'📞 '+u.phone);a.href='tel:'+u.phone}
   add(box,card(el('b',null,u.name+' · '+u.blood),line(u.address),line(u.lastDonation&&'সর্বশেষ রক্তদান: '+u.lastDonation+((Date.now()-Date.parse(u.lastDonation))/864e5<120?' (৪ মাস হয়নি)':'')),a))})};
  s.onchange=fill;fill();return[s,box]},
+committee(){const list=data.meta.filter(x=>x.kind==='committee').sort((a,b)=>a.order-b.order);
+ const edit=c=>form(c?'কমিটি সম্পাদনা':'কমিটিতে যোগ',[['uid','সদস্য',data.users.filter(u=>u.status==='active').map(u=>[u.id,u.name+' ('+no(u)+')']),1],['post','পদ (সভাপতি, সাধারণ সম্পাদক...)','text',1],['order','ক্রম (১ = সবার উপরে)','number',1],['session','মেয়াদ (যেমন ২০২৬-২৭)']],c||{order:list.length+1},v=>save('meta',c?.id,{...v,kind:'committee'}));
+ return[admin()&&btn('+ কমিটিতে যোগ',()=>edit(),'pri'),!list.length&&line('এখনো কমিটি যোগ করা হয়নি।'),...list.map(c=>{const u=data.users.find(x=>x.id===c.uid)||{};let ph=null,a=null;if(u.photo){ph=el('img','av');ph.src=u.photo;ph.alt=u.name}if(u.phone){a=el('a',null,'📞 '+u.phone);a.href='tel:'+u.phone}
+  return card(ph,el('b',null,c.post),line([u.name||'মুছে ফেলা সদস্য',c.session].filter(Boolean).join(' · ')),a,admin()&&add(el('div','row'),btn('সম্পাদনা',()=>edit(c)),delBtn('meta',c.id)))})]},
 notices:()=>[newBtn('notices','নোটিশ যোগ'),...listDocs('notices')],
 events:()=>[newBtn('events','কার্যক্রম যোগ'),...listDocs('events')],
 meetings:()=>[newBtn('meetings','সভা যোগ'),...listDocs('meetings')]};
-const NAMES={home:'হোম',members:'সদস্য',dues:'চাঁদা',money:'আয়-ব্যয়',report:'রিপোর্ট',blood:'রক্তদাতা',notices:'নোটিশ',events:'কার্যক্রম',meetings:'সভা'};
+const NAMES={home:'হোম',members:'সদস্য',committee:'কমিটি',dues:'চাঁদা',money:'আয়-ব্যয়',report:'রিপোর্ট',blood:'রক্তদাতা',notices:'নোটিশ',events:'কার্যক্রম',meetings:'সভা'};
 
 function render(){
  nav.textContent='';Object.entries(NAMES).forEach(([k,v])=>add(nav,btn(v,()=>{tab=k;render()},k===tab?'on':'')));
