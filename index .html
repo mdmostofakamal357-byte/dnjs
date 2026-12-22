@@ -65,7 +65,7 @@ function form(title,fields,item,done){
  dlg.textContent='';dlg.append(f);dlg.showModal()}
 
 const PROFILE=[['name','নাম','text',1],['father','পিতার নাম'],['phone','মোবাইল','tel',1],['address','ঠিকানা'],['blood','রক্তের গ্রুপ',GROUPS],['lastDonation','সর্বশেষ রক্তদান','date'],['photo','ছবি','file']];
-const ADMINF=[...PROFILE,['memberNo','আইডি নম্বর (শুধু সংখ্যা; খালি রাখলে নিজে থেকে বসবে)','number'],['designation','পদবি'],['joined','যোগদানের তারিখ','date'],['role','লগইনের ধরন',[['member','সদস্য'],['admin','অ্যাডমিন']]],['status','অবস্থা',[['active','অনুমোদিত'],['pending','অপেক্ষমাণ']]]];
+const ADMINF=[...PROFILE,['designation','পদবি'],['joined','যোগদানের তারিখ','date'],['role','লগইনের ধরন',[['member','সদস্য'],['admin','অ্যাডমিন']]],['status','অবস্থা',[['active','অনুমোদিত'],['pending','অপেক্ষমাণ']]]];
 const DOCS={
  notices:[['title','শিরোনাম','text',1],['body','বিবরণ','area',1],['date','প্রকাশের তারিখ','date',1],['approver','অনুমোদনকারী']],
  events:[['title','কার্যক্রমের নাম','text',1],['date','তারিখ','date',1],['place','স্থান'],['body','বিবরণ','area'],['photo','ছবি','file'],['approver','অনুমোদনকারী']],
@@ -73,10 +73,7 @@ const DOCS={
  tx:[['type','ধরন',['আয়','ব্যয়']],['title','খাত / বিবরণ','text',1],['amount','টাকা','number',1],['date','তারিখ','date',1],['approver','অনুমোদনকারী']]};
 const nextNo=()=>Math.max(0,...data.users.map(u=>u.memberNo||0))+1;
 const member=u=>form(u?'সদস্যের তথ্য':'নতুন সদস্য',ADMINF,u||{status:'active'},v=>{
- const n=v.memberNo||u?.memberNo||(v.status==='active'?nextNo():0);delete v.memberNo;
- if(n){if(!Number.isInteger(n)||n<1)throw new Error('আইডি নম্বর ১ বা তার বেশি পূর্ণ সংখ্যা দিন');
-  const other=data.users.find(x=>x.memberNo===n&&x.id!==u?.id);if(other)throw new Error('এই আইডি নম্বর '+other.name+'-এর আছে');v.memberNo=n}
- return save('users',u?.id,v)});
+ if(v.status==='active'&&!u?.memberNo)v.memberNo=nextNo();return save('users',u?.id,v)});
 const delBtn=(col,id)=>btn('মুছুন',async()=>{if(confirm('মুছে ফেলবেন?'))await F.deleteDoc(F.doc(db,col,id))},'del');
 
 function due(u){const s=settings();let from=s.start||today().slice(0,7);const j=(u.joined||'').slice(0,7);if(j>from)from=j;
